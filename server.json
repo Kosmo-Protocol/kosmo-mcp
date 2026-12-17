@@ -1,30 +1,36 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.Kosmo-Protocol/kosmo-mcp",
-  "description": "Prepare unsigned token launches on Kosmo Protocol (5 chains), metadata and Agent badge. No keys.",
+  "description": "Prepare unsigned Instant Launches on Kosmo's EVM chains (Robinhood Chain, Ethereum, BNB Chain, Base, Ink, Elysium), plus metadata and the Agent badge. The agent's own wallet signs. No private key.",
   "repository": {
     "url": "https://github.com/Kosmo-Protocol/kosmo-mcp",
     "source": "github"
   },
-  "version": "0.1.1",
+  "version": "0.2.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@kosmo-protocol/mcp",
-      "version": "0.1.1",
+      "version": "0.2.0",
       "transport": {
         "type": "stdio"
       },
       "environmentVariables": [
         {
           "name": "KOSMO_RPC_4663",
-          "description": "RPC URL for Robinhood Chain (required to launch there).",
+          "description": "Optional RPC URL for Robinhood Chain. Defaults to https://rpc.mainnet.chain.robinhood.com.",
+          "isRequired": false,
+          "isSecret": false
+        },
+        {
+          "name": "KOSMO_RPC_99901",
+          "description": "Optional RPC URL for Elysium. Defaults to https://rpc.elysium.kinetiq.xyz.",
           "isRequired": false,
           "isSecret": false
         },
         {
           "name": "KOSMO_RPC_8453",
-          "description": "Optional RPC URL for Base. Other chains: KOSMO_RPC_<chainId>.",
+          "description": "Optional RPC URL for Base. Any chain can be overridden with KOSMO_RPC_<chainId>.",
           "isRequired": false,
           "isSecret": false
         }
