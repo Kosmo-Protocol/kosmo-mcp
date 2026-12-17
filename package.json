@@ -1,7 +1,7 @@
 {
   "name": "@kosmo-protocol/mcp",
-  "version": "0.1.1",
-  "description": "MCP server for Kosmo Protocol: prepare token launches (unsigned), manage metadata, and the Agent badge. Never holds keys.",
+  "version": "0.2.0",
+  "description": "MCP server for Kosmo Protocol: prepare unsigned EVM Instant Launches for the agent's own wallet. Never asks for or holds a private key.",
   "main": "dist/index.js",
   "scripts": {
     "build": "tsc && chmod +x dist/index.js",

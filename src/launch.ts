@@ -44,7 +44,9 @@ export async function prepareLaunch(i: LaunchInput) {
   if (!/^[0-9a-f]{3,5}$/.test(suffix)) throw new Error("suffix must be 3 to 5 hex characters.");
 
   const value = i.firstBuy ? parseUnits(i.firstBuy, 18) : 0n;
-  if (value > 0n && quote !== zeroAddress) throw new Error("firstBuy is only supported for native-coin pairs (leave quoteAsset empty).");
+  if (value > 0n && quote !== zeroAddress) {
+    throw new Error(`firstBuy is only supported for native-coin pairs (leave quoteAsset empty). On ${chain.name} the native coin is ${chain.nativeSymbol}.`);
+  }
 
   const client = getClient(chain);
 
@@ -64,17 +66,23 @@ export async function prepareLaunch(i: LaunchInput) {
   })) as { salt: Hex; address: Address };
   if (!mined?.salt || !mined?.address) throw new Error("Unexpected response from /api/vanity/mine.");
   const token = getAddress(mined.address.toLowerCase());
+  if (!token.toLowerCase().endsWith(suffix)) {
+    throw new Error(`Mined address ${token} does not end with ${suffix}. Do not send. Re-run prepare_launch.`);
+  }
 
-  // 3. Start tick (orientation rule from the Kosmo agent docs)
+  // 3. Start tick (orientation rule from the Kosmo agent docs).
+  // The executor floors the tick to a multiple of 60; the caller passes this value.
   const quoteFirst = quote === zeroAddress || BigInt(quote) < BigInt(token);
   const ratio = quoteFirst ? Number(supplyRaw) / Number(reserveRaw) : Number(reserveRaw) / Number(supplyRaw);
   const startTick = Math.floor(Math.log(ratio) / Math.log(1.0001));
 
-  // 4. Safety minimum for the creator's first buy: a quarter of the naive estimate.
+  // 4. Safety minimum for the creator's first buy: a quarter of the naive estimate,
+  // capped at the supply, matching the agent docs example.
   let minTokensOut = 0n;
   if (value > 0n) {
-    const naive = quoteFirst ? (value * supplyRaw) / reserveRaw : (value * supplyRaw) / reserveRaw;
-    minTokensOut = naive / 4n;
+    const naive = (value * supplyRaw) / reserveRaw;
+    const capped = naive > supplyRaw ? supplyRaw : naive;
+    minTokensOut = capped / 4n;
   }
 
   const suffixValue = parseInt(suffix, 16);
@@ -87,6 +95,7 @@ export async function prepareLaunch(i: LaunchInput) {
   // 5. Simulate (free). Must succeed and create the mined address.
   const sim = await client.simulateContract({
     address: chain.factory, abi: FACTORY_ABI, functionName: "createLaunchDirectV3Vanity", args, account: creator, value,
+    gas: 9_000_000n,
   });
   const simulatedToken = sim.result[0];
   if (simulatedToken.toLowerCase() !== token.toLowerCase()) {
@@ -97,16 +106,20 @@ export async function prepareLaunch(i: LaunchInput) {
   return {
     chainId: chain.id,
     chainName: chain.name,
+    nativeSymbol: chain.nativeSymbol,
     predictedToken: token,
     startTick,
     quoteAsset: quote,
+    functionName: "createLaunchDirectV3Vanity",
     transaction: { from: creator, to: chain.factory, data, value: value.toString(), gasLimit: "9000000" },
     simulation: "passed",
+    signing: "Sign and send `transaction` with the creator wallet this agent already has. This server has no private-key parameter and never signs or broadcasts.",
     summary: {
       name: i.name, symbol: i.symbol, tokenSupply: i.tokenSupply,
       holderShareBps: i.holderShareBps, burnShareBps: i.burnShareBps,
       creatorBuyFeeBps: i.creatorBuyFeeBps, creatorSellFeeBps: i.creatorSellFeeBps,
       firstBuy: i.firstBuy ?? "0",
+      firstBuySymbol: chain.nativeSymbol,
     },
     warnings: [
       "Creator fees are fixed permanently at launch. Show this summary to the wallet owner and get their confirmation before signing.",
@@ -115,7 +128,7 @@ export async function prepareLaunch(i: LaunchInput) {
     ],
     nextSteps: [
       "Sign and send `transaction` from the creator wallet, then wait for the receipt.",
-      "Call prepare_metadata_message with the predictedToken, sign the message, then upload_logo and save_metadata.",
+      "Call prepare_metadata_message with the predictedToken, sign the message with that same wallet, then upload_logo and save_metadata.",
       "Call prepare_metadata_message again for a fresh signature and lock_metadata last (optional, permanent).",
     ],
   };
