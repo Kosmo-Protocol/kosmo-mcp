@@ -1,15 +1,19 @@
 import { createPublicClient, defineChain, getAddress, http, type Address, type Chain, type PublicClient } from "viem";
 import { base, bsc, ink, mainnet } from "viem/chains";
 
-export const SERVER_VERSION = "0.2.0";
+export const SERVER_VERSION = "0.3.0";
 
 export interface KosmoChain {
   id: number;
+  slug: string;
   name: string;
   nativeSymbol: string;
   factory: Address;
   executor: Address;
   hook: Address;
+  feeSplitter: Address;
+  locker: Address;
+  buyRouter: Address;
   /** Fixed opening reserve for native-coin pairs (raw, 18 decimals). */
   nativeReserveRaw: bigint;
   /** Opening market cap for native-coin pairs, from the Kosmo docs. */
@@ -35,54 +39,106 @@ const elysium = defineChain({
   rpcUrls: { default: { http: ["https://rpc.elysium.kinetiq.xyz"] } },
 });
 
-// Addresses and opening reserves: https://kosmoprotocol.com/docs/agents
-// Listed with Robinhood Chain first, matching Kosmo's chain order.
+// V5 addresses for new Instant Launches. Listed with Robinhood Chain first.
 // Solana is live on Kosmo through Raydium LaunchLab and is outside this EVM server.
 export const CHAINS: KosmoChain[] = [
   {
-    id: 4663, name: "Robinhood Chain", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: robinhood,
-    factory: getAddress("0xAad2C3C3012C4a71d09f47F9c7463b4b1EddB793"),
-    executor: getAddress("0x4739d39F51f9b1d9FF4CEb677da4082b51E66311"),
-    hook: getAddress("0x230f70f868d8e55C757984AeAD865018f92460Cc"),
+    id: 4663, slug: "robinhood", name: "Robinhood Chain", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: robinhood,
+    factory: getAddress("0x2F6275b7E22a8F794C8d670E5E8E05116bEfcF65"),
+    executor: getAddress("0xd8c651DCd92c291D04E8255b3b759C5a00E517d1"),
+    hook: getAddress("0x2f9abc69ae225B484D2C22343d6a2a2D571960Cc"),
+    feeSplitter: getAddress("0xa7A8630dE44Cf3288aE4c5fc728aa115077728D4"),
+    locker: getAddress("0x968fE7B8A80c7F0a058da0682b2792788aBd81d1"),
+    buyRouter: getAddress("0x84df74f9C6Cdac7cA04BC748c54435b8901E14f7"),
   },
   {
-    id: 1, name: "Ethereum", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: mainnet,
-    factory: getAddress("0x3fdf7f1d5d55e23b82561dd9c516f8d004cd9cdf"),
-    executor: getAddress("0x1a7b62062974c77f1f7e42e44fafe560dd717d65"),
-    hook: getAddress("0xe8e8e960bb82512d5dc8addc13f8bec12a9aa0cc"),
+    id: 1, slug: "ethereum", name: "Ethereum", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: mainnet,
+    factory: getAddress("0x24976753169fb39919c1BF1e1E65e7f3EA0F0862"),
+    executor: getAddress("0xEFC534dc23141265bC35299F2D479f687e34696E"),
+    hook: getAddress("0xb86E7430f52f578672675A35260475519001A0CC"),
+    feeSplitter: getAddress("0xC3be6b688311fA05A9E46e5032aF2CF08f213b12"),
+    locker: getAddress("0x0cE3F3bbfB6696A3b1837Fb4cc24D91b8c5ceb6F"),
+    buyRouter: getAddress("0x49569a849f172Fe304312B01A1880C1896955308"),
   },
   {
-    id: 56, name: "BNB Chain", nativeSymbol: "BNB", nativeReserveRaw: BNB_RESERVE, openingMarketCap: "4.39 BNB", chain: bsc,
-    factory: getAddress("0x53a8e730961fdd1c94878eb1e90235b1eb2e4377"),
-    executor: getAddress("0xa66ab745e14a8ee1ae972c5e527ba9a0d78d0564"),
-    hook: getAddress("0xd5388e2a16ec0a515713eed5f373262553a860cc"),
+    id: 56, slug: "bnb", name: "BNB Chain", nativeSymbol: "BNB", nativeReserveRaw: BNB_RESERVE, openingMarketCap: "4.39 BNB", chain: bsc,
+    factory: getAddress("0xbd894713f0Ce4A9c1eD573289687c96a1bE67F6b"),
+    executor: getAddress("0x1e498B7354d88d0cF3f548eDdedF779a0D619572"),
+    hook: getAddress("0x3f330674ED5e43B78E8CcF493779A229ed4C60cc"),
+    feeSplitter: getAddress("0x1E0d8040E5651f9B0872e48d0f38028A712a00C8"),
+    locker: getAddress("0xc99b4504F5d60970Aa81c9Ee2b4Ee098984eCdF9"),
+    buyRouter: getAddress("0x78eDd9d7997f6B69B6297A33ADD8e7eEc4C80198"),
   },
   {
-    id: 8453, name: "Base", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: base,
-    factory: getAddress("0x0c451c9c26608cc66c88ca699bf669bc489b895a"),
-    executor: getAddress("0xd50ff696e05cf03a7c65b3260a52e76477260ae3"),
-    hook: getAddress("0x9a8150e581e6cb3268d1db56851d74b36c39a0cc"),
+    id: 8453, slug: "base", name: "Base", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: base,
+    factory: getAddress("0x28d15292bBBad35B278f7236604B7A1c2D11dcfF"),
+    executor: getAddress("0x38dCA8B59d8C4053e7d6549553324254B1e5166a"),
+    hook: getAddress("0xd68ae813A037f0CD9A3503aaC269fBE5679060Cc"),
+    feeSplitter: getAddress("0xEFC534dc23141265bC35299F2D479f687e34696E"),
+    locker: getAddress("0xa7faF69AD5e94FcD4fc8a2E5cc0700A3145ac016"),
+    buyRouter: getAddress("0x0cE3F3bbfB6696A3b1837Fb4cc24D91b8c5ceb6F"),
   },
   {
-    id: 57073, name: "Ink", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: ink,
-    factory: getAddress("0x8b75a562eec5e85f8ec742ade9dd448ba9568011"),
-    executor: getAddress("0xe7c2299c936ad0ace926b60cb244416cca38aec8"),
-    hook: getAddress("0x81def7307ffa081be87e08fefa15f6dd99e8e0cc"),
+    id: 57073, slug: "ink", name: "Ink", nativeSymbol: "ETH", nativeReserveRaw: ETH_RESERVE, openingMarketCap: "1.391772 ETH", chain: ink,
+    factory: getAddress("0xEf10632a4fED22CB492227d86B295DA6c5F61122"),
+    executor: getAddress("0x53a8e730961Fdd1C94878eB1e90235B1Eb2E4377"),
+    hook: getAddress("0x554bcF333f8cA8c38eBd1615F93C3A86cDEAA0CC"),
+    feeSplitter: getAddress("0x57C7854621Af4f485f95187345C84Cef44f0BC79"),
+    locker: getAddress("0xa66AB745E14a8eE1aE972C5e527ba9A0D78d0564"),
+    buyRouter: getAddress("0xACDDD26C9CD18b62e30A743aFA494d900cC3E95f"),
   },
   {
-    id: 99901, name: "Elysium", nativeSymbol: "HYPE", nativeReserveRaw: HYPE_RESERVE, openingMarketCap: "58.5 HYPE", chain: elysium,
-    factory: getAddress("0x87aF6D74dc85B6048dB0e56E6A9c2E4F620c3Cf8"),
-    executor: getAddress("0x5ab9fd3A02Ac4c9d34B4B7618B1F44D83AB1810B"),
-    hook: getAddress("0x0dd18C35633664f00d7D9De21f8c0dFaEEB260cC"),
+    id: 99901, slug: "elysium", name: "Elysium", nativeSymbol: "HYPE", nativeReserveRaw: HYPE_RESERVE, openingMarketCap: "58.5 HYPE", chain: elysium,
+    factory: getAddress("0x742de3a198C4bC51a5F2Dc17b6778E9C2433B2D2"),
+    executor: getAddress("0xB53793176E5e20786a5F8ff8f650ad2140229C8F"),
+    hook: getAddress("0xA74C97e5975Cf7376A4453361A8d5845E8e3a0cC"),
+    feeSplitter: getAddress("0xcf59CCb4017EBB0740fe8931894AaB83ABCEdc13"),
+    locker: getAddress("0x50c03eD4a7996B1F9D4Da57a6AC3207Ec0845b04"),
+    buyRouter: getAddress("0x41bCd23E57e3F3436A0eeee5a864b141D558AfFF"),
   },
 ];
+
+export const SOLANA = {
+  name: "Solana",
+  launchpad: "Raydium LaunchLab",
+  holderRewardsTax: "optional 1% to 10% holder rewards tax on curves",
+  note: "Solana is live on Kosmo through Raydium LaunchLab. Bonding curve launches can take an optional 1% to 10% holder rewards tax. That path is separate from these EVM contracts, so Solana is outside this server.",
+} as const;
+
+const ALIASES: Record<string, number> = {
+  "4663": 4663, robinhood: 4663, "robinhood chain": 4663, rh: 4663, robinhoodchain: 4663,
+  "1": 1, ethereum: 1, eth: 1, mainnet: 1,
+  "56": 56, bnb: 56, "bnb chain": 56, bsc: 56, bnbchain: 56,
+  "8453": 8453, base: 8453,
+  "57073": 57073, ink: 57073,
+  "99901": 99901, elysium: 99901, hype: 99901,
+};
+
+export function resolveChain(input: { chain?: string | number; chainId?: number }): KosmoChain {
+  const raw = input.chain ?? input.chainId;
+  if (raw === undefined || raw === null || raw === "") {
+    throw new Error("Pass chain as a slug, name, or chainId. Robinhood Chain first: robinhood / 4663, ethereum / 1, bnb / 56, base / 8453, ink / 57073, elysium / 99901.");
+  }
+  const id = typeof raw === "number" ? raw : ALIASES[String(raw).trim().toLowerCase()];
+  if (input.chain !== undefined && input.chainId !== undefined) {
+    const fromChain = typeof input.chain === "number" ? input.chain : ALIASES[String(input.chain).trim().toLowerCase()];
+    if (fromChain !== input.chainId) throw new Error(`chain ${input.chain} does not match chainId ${input.chainId}.`);
+  }
+  if (id === undefined) {
+    const supported = CHAINS.map((x) => `${x.name} (${x.slug}, ${x.id})`).join(", ");
+    throw new Error(
+      `Unsupported chain ${raw}. This server prepares EVM Instant Launches on ${supported}. ${SOLANA.note}`,
+    );
+  }
+  return getChain(id);
+}
 
 export function getChain(id: number): KosmoChain {
   const c = CHAINS.find((x) => x.id === id);
   if (!c) {
     const supported = CHAINS.map((x) => `${x.name} (${x.id})`).join(", ");
     throw new Error(
-      `Unsupported chainId ${id}. This server prepares EVM Instant Launches on ${supported}. Solana is live on Kosmo through Raydium LaunchLab and is outside this server.`,
+      `Unsupported chainId ${id}. This server prepares EVM Instant Launches on ${supported}. ${SOLANA.note}`,
     );
   }
   return c;
@@ -96,3 +152,8 @@ export function getClient(c: KosmoChain): PublicClient {
 }
 
 export const BASE_URL: string = (process.env.KOSMO_BASE_URL || "https://kosmoprotocol.com").replace(/\/+$/, "");
+
+export function publicChain(c: KosmoChain) {
+  const { chain: _c, nativeReserveRaw, ...rest } = c;
+  return { ...rest, nativeReserveRaw: nativeReserveRaw.toString() };
+}

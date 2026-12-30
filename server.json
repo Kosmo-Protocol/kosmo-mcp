@@ -1,17 +1,17 @@
 {
   "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
   "name": "io.github.Kosmo-Protocol/kosmo-mcp",
-  "description": "Prepare unsigned Instant Launches on Kosmo's EVM chains (Robinhood Chain, Ethereum, BNB Chain, Base, Ink, Elysium), plus metadata and the Agent badge. The agent's own wallet signs. No private key.",
+  "description": "Prepare unsigned V5 Instant Launches on Kosmo's EVM chains (Robinhood Chain, Ethereum, BNB Chain, Base, Ink, Elysium), plus metadata and the Agent badge. The agent's own wallet signs. No private key.",
   "repository": {
     "url": "https://github.com/Kosmo-Protocol/kosmo-mcp",
     "source": "github"
   },
-  "version": "0.2.0",
+  "version": "0.3.0",
   "packages": [
     {
       "registryType": "npm",
       "identifier": "@kosmo-protocol/mcp",
-      "version": "0.2.0",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },
